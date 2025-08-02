@@ -1,0 +1,121 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <style>
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .summary-card {
+            background-color: #fff;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border-right: 5px solid #79aec8;
+        }
+        /* استایل متمایز برای کارت درآمد کل */
+        .total-revenue-card {
+            grid-column: 1 / -1; /* تمام عرض گرید را اشغال کند */
+            background-color: #417690; /* رنگ اصلی ادمین */
+            color: white;
+            text-align: center;
+            border-right: none;
+        }
+        .summary-card h3 {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #333;
+        }
+        .total-revenue-card h3 {
+            color: #f5f5f5;
+        }
+        .summary-card .details {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1rem;
+        }
+        .summary-card .amount {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+        .total-revenue-card .amount {
+             font-size: 2.5rem;
+        }
+        .summary-card .count {
+            font-size: 1.1rem;
+            color: #666;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+    
+    <h2>خلاصه گزارش فروش</h2>
+    
+    <div id="summary-cards-container">
+        <p>در حال بارگذاری گزارش...</p>
+    </div>
+
+    <br>
+
+    {{ block.super }}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    
+    const formatNumber = (num) => {
+        const number = parseFloat(num) || 0;
+        return new Intl.NumberFormat('fa-IR').format(number.toFixed(0));
+    };
+
+    fetch('/api/reports/sales-summary/')
+        .then(response => {
+            if (!response.ok) throw new Error('Network response was not ok');
+            return response.json();
+        })
+        .then(data => {
+            const container = document.getElementById('summary-cards-container');
+            container.innerHTML = `
+                <div class="summary-card total-revenue-card">
+                    <h3>درآمد کل (موفق)</h3>
+                    <p class="amount">${formatNumber(data.total_revenue)} تومان</p>
+                </div>
+                <div class="summary-grid">
+                    <div class="summary-card">
+                        <h3>فروش امروز</h3>
+                        <div class="details">
+                            <span class="amount">${formatNumber(data.daily.sales)} تومان</span>
+                            <span class="count">${formatNumber(data.daily.count)} فروش</span>
+                        </div>
+                    </div>
+                    <div class="summary-card">
+                        <h3>فروش این ماه</h3>
+                        <div class="details">
+                            <span class="amount">${formatNumber(data.monthly.sales)} تومان</span>
+                            <span class="count">${formatNumber(data.monthly.count)} فروش</span>
+                        </div>
+                    </div>
+                    <div class="summary-card">
+                        <h3>فروش امسال</h3>
+                        <div class="details">
+                            <span class="amount">${formatNumber(data.yearly.sales)} تومان</span>
+                            <span class="count">${formatNumber(data.yearly.count)} فروش</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        })
+        .catch(error => {
+            console.error('Error fetching summary:', error);
+            document.getElementById('summary-cards-container').innerHTML = '<p style="color: red;">خطا در بارگذاری گزارش فروش.</p>';
+        });
+});
+</script>
+{% endblock %}
