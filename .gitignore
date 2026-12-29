@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*.sqlite3
+backend/media/
+.env
+.venv/
+.dart_tool/
+build/
